@@ -1,11 +1,10 @@
+
 import { Outlet, Link, useLocation } from 'react-router';
 
 export function Layout() {
   const location = useLocation();
 
   const isHome = location.pathname === '/';
-  const isStudy1 = location.pathname.includes('caregiver');
-  const isStudy2 = location.pathname.includes('health-literacy');
   const isAdmin = location.pathname.startsWith('/admin');
 
   return (
@@ -38,30 +37,6 @@ export function Layout() {
               }`}
             >
               All Studies
-            </Link>
-            
-            <Link
-              to="/study/caregiver-burden"
-              className={`text-xs sm:text-sm px-3 py-2 rounded-lg font-medium transition-colors hidden md:inline-flex items-center gap-1.5 ${
-                isStudy1
-                  ? 'bg-blue-50 text-blue-700 font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-              Study 1: Caregivers
-            </Link>
-
-            <Link
-              to="/study/health-literacy"
-              className={`text-xs sm:text-sm px-3 py-2 rounded-lg font-medium transition-colors hidden md:inline-flex items-center gap-1.5 ${
-                isStudy2
-                  ? 'bg-emerald-50 text-emerald-700 font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
-              Study 2: Health Literacy
             </Link>
 
             <Link
