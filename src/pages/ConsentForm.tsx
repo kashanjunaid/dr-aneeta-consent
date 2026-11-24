@@ -1,281 +1,390 @@
+
 import React, { useState } from 'react';
-import { Link } from 'react-router';
-import { collection, addDoc, serverTimestamp, getDocs } from 'firebase/firestore';
+import {
+  collection,
+  addDoc,
+  serverTimestamp,
+  getDocs
+} from 'firebase/firestore';
 import { db } from '../lib/firebase';
+
+export const studyTitle =
+  'Immunohistochemical Expression of p53 in Head and Neck Squamous Cell Carcinoma: A Comparative Analysis between Addicted and Non-Addicted Patients with Identification of High-Risk Populations and Predominant Addictive Agents';
+
+export const sections = [
+  {
+    title: '1. PURPOSE OF THIS RESEARCH STUDY',
+    text: `You are being asked to participate in a research study designed to understand how the use of addictive substances (such as tobacco, gutka, paan, chaalia, and alcohol) affects a specific gene called p53 in patients with head and neck cancer. The p53 gene normally helps protect the body from cancer, but when it is changed (mutated), it can be detected in cancer tissue using a laboratory test called immunohistochemistry (IHC). This study will compare the p53 test results between patients who have a history of using addictive substances and those who do not. The study also aims to identify which addictive substances are most commonly linked to these p53 changes and which groups of people are at the highest risk. The information gained may help doctors and policymakers develop better ways to prevent, detect early, and treat head and neck cancer in Pakistan.`
+  },
+  {
+    title: '2. PROCEDURES',
+    text: `If you agree to take part in this study, the following will happen:
+
+• Review of your medical records: The research team will collect information from your medical file, including your age, gender, occupation, socioeconomic status, details about your tumor (its location, grade, and stage), and details of your addiction history (if any), such as the type of substance used, duration, frequency, and quantity.
+
+• Tissue sample analysis: A small piece of the tumor tissue that was already removed from you for your diagnosis (stored as a formalin-fixed paraffin-embedded block) will be used for this study. We will perform a p53 immunohistochemistry (IHC) test on this stored tissue. This test helps us see whether the p53 protein is present in the cancer cells. This is not an experimental treatment — it is a standard laboratory test performed on tissue that has already been collected.
+
+• Duration of participation: Your participation in this study is a one-time event. It will involve only the review of your records and the laboratory analysis of your stored tissue. There will be no additional hospital visits, biopsies, blood tests, or follow-up appointments required for the study. The overall study will run for approximately 12 months, but your active involvement will be limited to the time of consent and record review.
+
+• Monitoring: No additional monitoring is required for this study, as no new procedures or treatments are being given.`
+  },
+  {
+    title: '3. POSSIBLE RISKS OR DISCOMFORT',
+    text: `This study involves minimal risk. There are no physical risks to you because no new procedures, medicines, or treatments will be given. The main possible risk is a potential loss of privacy or confidentiality of your personal and medical information. We will take strict steps to protect your information, as described in Section 8 below. There are no special risks to women of childbearing age, and the study does not involve any risk to a developing fetus, as no new treatments or procedures are involved. If any new information becomes available during the study that may affect your willingness to continue participating, it will be communicated to you.`
+  },
+  {
+    title: '4. POSSIBLE BENEFITS',
+    text: `There may be no direct benefit to you from taking part in this study. You will not receive any new treatment or diagnosis as a result of participating. However, the information we get from this study may help us understand how different addictive substances affect the development of head and neck cancer. This may help in creating better awareness, screening programs, and treatments for high-risk populations in Pakistan in the future.`
+  },
+  {
+    title: '5. FINANCIAL CONSIDERATIONS',
+    text: `There is no financial compensation for participation in this research. There are no additional costs to you as a result of taking part in this study. The cost of the p53 IHC laboratory test will be covered by the research study, so you will not have to pay for it. You will not receive any payment for participating.`
+  },
+  {
+    title: '6. AVAILABLE TREATMENT ALTERNATIVES',
+    text: `This study does not involve any experimental treatment. Therefore, there are no alternative treatments to consider. Your standard medical care for head and neck cancer will continue as advised by your treating doctor, regardless of whether you participate in this study or not.`
+  },
+  {
+    title: '7. AVAILABLE MEDICAL TREATMENT FOR ADVERSE EXPERIENCES',
+    text: `This study involves minimal risk. Since no new procedures, medicines, or treatments are being given, no research-related injury is expected. However, if you believe you have been harmed in any way as a direct result of taking part in this research study, emergency medical care will be provided by the medical staff at Jinnah Postgraduate Medical Centre (JPMC), Karachi, or you will be transported to your personal doctor or medical center as needed.
+
+The cost of such treatment will be borne by [the study budget / the hospital / as per institutional policy — TO BE CONFIRMED WITH IRB].
+
+You may also contact the Principal Investigator at the number provided in Section 11.`
+  },
+  {
+    title: '8. CONFIDENTIALITY',
+    text: `Your identity in this study will be treated as confidential. The results of the study, including laboratory or any other data, may be published for scientific purposes but will not give your name or include any identifiable references to you.
+
+• Your name and other identifying information will be removed and replaced with a unique identification number (code).
+
+• All data will be stored on password-protected computers accessible only to the research team. Any hard copies will be kept in a locked cabinet in a secure office.
+
+• However, any records or data obtained as a result of your participation in this study may be inspected by the sponsor or by JSMU IRB members, or by regulatory authorities, where relevant.`
+  },
+  {
+    title: '9. RIGHTS TO PARTICIPATE, SAY NO, OR WITHDRAW',
+    text: `1. Participation in this research project is completely voluntary.
+
+2. You have the right to say no.
+
+3. You may change your mind at any time and can withdraw from the study without giving any reason.
+
+4. Your decision will not affect the standard of care you receive at this hospital in any way, and you will not lose any benefits to which you are otherwise entitled.`
+  },
+  {
+    title: '10. TERMINATION OF RESEARCH STUDY',
+    text: `You are free to choose whether or not to participate or to withdraw from this study at any time. There will be no penalty or loss of benefits to which you are otherwise entitled if you choose not to participate.
+
+• Consequences of withdrawal: If you decide to discontinue your participation, the data and tissue sample already collected may still be used for analysis unless you request otherwise. No further data will be collected from you.
+
+• How to withdraw: Please notify the Principal Investigator, [NAME — TO BE CONFIRMED], at [PHONE NUMBER — TO BE CONFIRMED], of your decision, or inform the study staff, so that your participation can be orderly terminated.
+
+• Termination by the investigator: Your participation in the study may be terminated by the investigator without your consent if, for example, it is discovered that you do not meet the study eligibility criteria, or if the study is stopped for administrative or safety reasons.
+
+• Termination of the study: It may be necessary for the sponsor or investigator to terminate the study without prior notice to, or consent of, the participants in the event of loss of funding, institutional decision, or other unforeseen circumstances. You will be informed of any significant new findings developed during the course of this study that may relate to or influence your willingness to continue participation.`
+  },
+  {
+    title: '11. AVAILABLE SOURCES OF INFORMATION',
+    text: `a. Any further questions you have about this study will be answered by the Principal Investigator:
+
+Name: Dr. Anita Vallacha
+Phone Number: 0336-8025062
+
+b. Any questions you may have about your rights as a research subject will be answered by:
+
+Name: [IRB Chairperson / IRB Office]
+Phone Number: 99205185-1087/1088
+Email: irb@jsmu.edu.pk`
+  },
+  {
+    title: '12. AUTHORIZATION',
+    text: `I have read and understand this consent form, and I volunteer to participate in this research study. I understand that I will receive a copy of this form. I voluntarily choose to participate, but I understand that my consent does not take away any legal rights in the case of negligence or other legal fault of anyone who is involved in this study.
+
+I agree to take part in this study.`
+  }
+];
 
 export function ConsentForm() {
   const [participantName, setParticipantName] = useState('');
   const [date, setDate] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [signatureText, setSignatureText] = useState('');
-  const [signatureFont, setSignatureFont] = useState("'Caveat', cursive");
+  const [participantSignatureDate, setParticipantSignatureDate] = useState('');
+  const [piSignature, setPiSignature] = useState('');
+  const [piDate, setPiDate] = useState('');
+  const [consentObtainerSignature, setConsentObtainerSignature] = useState('');
+  const [consentObtainerDate, setConsentObtainerDate] = useState('');
   const [agreed, setAgreed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     if (!agreed) {
-      alert('You must agree to the consent form.');
-      return;
-    }
-    if (!signatureText.trim()) {
-      alert('Please type your signature.');
+      alert('Please confirm that you agree to the consent form.');
       return;
     }
 
     try {
       setIsSubmitting(true);
-      
-      // Generate signature image from text and font
-      const canvas = document.createElement('canvas');
-      canvas.width = 400;
-      canvas.height = 100;
-      const ctx = canvas.getContext('2d');
-      let signatureDataUrl = '';
-      
-      if (ctx) {
-        ctx.font = `36px ${signatureFont}`;
-        ctx.fillStyle = '#000000';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(signatureText, 10, 50);
-        signatureDataUrl = canvas.toDataURL('image/png');
-      }
 
-      // Auto-generate Participant Code for Study 1 (e.g., P-001)
       const collRef = collection(db, 'consents');
-      const allDocs = await getDocs(collRef);
-      const caregiverDocs = allDocs.docs.filter(d => {
-        const data = d.data();
-        return !data.studyId || data.studyId === 'caregiver-burden';
-      });
-      const nextIdNumber = caregiverDocs.length + 1;
-      const autoParticipantCode = `P-${String(nextIdNumber).padStart(3, '0')}`;
-      
-      // Save to Firebase
+      const snapshot = await getDocs(collRef);
+
+      const p53Docs = snapshot.docs.filter(
+        item => item.data().studyId === 'p53'
+      );
+
+      const participantCode =
+        `P53-${String(p53Docs.length + 1).padStart(3, '0')}`;
+
       await addDoc(collRef, {
-        studyId: 'caregiver-burden',
-        studyTitle: 'Assessing Cancer Caregiver Burden',
-        participantCode: autoParticipantCode,
-        participantName,
+        studyId: 'p53',
+        studyTitle,
+        participantCode,
+        participantName: participantName.trim(),
         date,
-        signature: signatureDataUrl,
+        signature: signatureText.trim(),
+        participantSignatureDate,
+        piSignature: piSignature.trim(),
+        piDate,
+        consentObtainerSignature: consentObtainerSignature.trim(),
+        consentObtainerDate,
+        agreed: true,
+        consentVersion: 'p53-consent-v1',
         createdAt: serverTimestamp()
       });
 
-      // Redirect to Google Form
-      const googleFormBaseUrl = "https://docs.google.com/forms/d/e/1FAIpQLSeeN09XyddfeBKge4DL7hfkc-a981UI2jmmzXtClfzVMm46nQ/viewform";
-      const prefillUrl = `${googleFormBaseUrl}?usp=pp_url&entry.451770697=${encodeURIComponent(autoParticipantCode)}`;
-      
-      // Open the prefilled URL in a new tab
-      window.open(prefillUrl, '_blank', 'noopener,noreferrer');
-      
-      // Reset submission state and form so it doesn't get stuck
-      setIsSubmitting(false);
-      setParticipantName('');
-      setDate('');
-      setSignatureText('');
-      setAgreed(false);
-      
+      alert(
+        `Your consent form has been submitted successfully. Participant ID: ${participantCode}`
+      );
+
+      // Open Google Form after successful Firebase save
+      window.location.href =
+        'https://docs.google.com/forms/d/e/1FAIpQLSf3UZm_J1SESxGGQzlpI15YwptoqX0G0aJBVWRZhKrib_cFqQ/viewform';
+
     } catch (error) {
-      console.error("Error saving document: ", error);
-      alert('There was an error saving the consent form. Please try again.');
+      console.error('Error saving consent:', error);
+      alert('There was an error saving your consent form. Please try again.');
+    } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto mt-4 mb-16">
-      {/* Navigation & Study Switcher Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 bg-blue-50/70 border border-blue-200 rounded-xl p-4">
-        <div className="flex items-center gap-2">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-800 hover:text-blue-950 transition-colors bg-white px-3 py-1.5 rounded-lg border border-blue-200 shadow-xs"
-          >
-            ← All Studies
-          </Link>
-          <span className="px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-blue-600 text-white">
-            Study 1
-          </span>
-          <span className="text-xs font-medium text-blue-900 hidden sm:inline">
-            Cancer Caregiver Burden Study
-          </span>
-        </div>
-
-        <Link
-          to="/study/health-literacy"
-          className="text-xs text-blue-700 hover:text-blue-900 font-medium inline-flex items-center gap-1"
-        >
-          Looking for Health Literacy Study? Switch to Study 2 →
-        </Link>
-      </div>
-
+    <div className="max-w-4xl mx-auto mt-4 mb-16 px-3">
       <div className="bg-white p-6 sm:p-10 rounded-xl shadow-md border border-slate-200">
-        <div className="text-center mb-8 border-b border-slate-100 pb-6">
-          <div className="inline-block px-3 py-1 bg-blue-50 text-blue-800 text-xs font-semibold rounded-full border border-blue-200 mb-3">
-            Jinnah Postgraduate Medical Centre (JPMC) • Rafiqui Shaheed Road, Karachi
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 mb-2">
-            INFORMED CONSENT FORM
+
+        <div className="text-center border-b pb-6 mb-8">
+          <h2 className="text-xl font-bold text-slate-900">
+            Jinnah Postgraduate Medical Centre (JPMC)
           </h2>
-          <p className="text-slate-600 text-base sm:text-lg">
-            Assessing Cancer Caregiver burden in Karachi’s Public Healthcare System.
+          <p className="text-slate-600">
+            Rafiqui Shaheed Road, Karachi
+          </p>
+          <p className="text-blue-700">
+            jpmc.edu.pk
+          </p>
+
+          <h1 className="text-2xl sm:text-3xl font-bold mt-6">
+            INFORMED CONSENT FORM
+          </h1>
+          <p className="text-sm text-slate-700 mt-4 font-semibold">
+            {studyTitle}
           </p>
         </div>
 
-        <div className="prose prose-slate max-w-none text-slate-700 space-y-8 mb-10">
-          <section className="bg-slate-50 p-6 rounded-lg border border-slate-100">
-            <h3 className="text-lg font-semibold text-slate-900 mb-3 flex items-center gap-2">
-              <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              Project Information
-            </h3>
-            <ul className="list-none pl-0 space-y-2 m-0 text-sm">
-              <li><strong className="text-slate-900">Principal Investigator:</strong> Dr. Anita Vallacha</li>
-              <li><strong className="text-slate-900">Organization:</strong> Oncology Department, Jinnah Postgraduate Medical Centre (JPMC), Karachi</li>
-              <li><strong className="text-slate-900">Phone:</strong> 0336-8025062</li>
-            </ul>
-          </section>
+        <section className="bg-slate-50 border rounded-lg p-5 mb-8">
+          <h3 className="text-lg font-bold mb-4">
+            Project Information
+          </h3>
 
-          <section>
-            <h3 className="text-xl font-semibold text-slate-900 mb-3">1. PURPOSE OF THIS RESEARCH STUDY</h3>
-            <p className="leading-relaxed">You are being asked to participate in a research study designed to understand the experiences and challenges faced by family members who care for cancer patients. Many family caregivers in Pakistan experience significant stress, financial difficulties, and emotional strain while caring for their loved ones with cancer. This study aims to measure how burdened caregivers feel and to identify factors that may contribute to higher burden. The information gathered will help healthcare providers develop better support services for caregivers in the future.</p>
-          </section>
-
-          <section>
-            <h3 className="text-xl font-semibold text-slate-900 mb-3">2. PROCEDURES</h3>
-            <p className="mb-2">If you agree to participate in this study, you will be asked to do the following:</p>
-            <ul className="list-disc pl-6 space-y-2 marker:text-blue-500">
-              <li>Participate in a face-to-face interview that will take approximately 20–30 minutes.</li>
-              <li>Answer questions about your experiences as a caregiver using a standard questionnaire called the Zarit Burden Interview (ZBI-22).</li>
-              <li>Provide some basic information about yourself (such as age, gender, education, employment, income) and about the patient you care for.</li>
-            </ul>
-          </section>
-
-          <div className="bg-blue-50 text-blue-900 p-5 rounded-lg border border-blue-100 text-sm shadow-xs">
-            <p className="font-semibold mb-2 flex items-center gap-2 text-base">
-              <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-              Confidentiality Assured
-            </p>
-            <p className="leading-relaxed text-blue-800">Your identity in this study will be treated as strictly confidential. Your name will not be recorded on any data collection forms. Instead, you will be automatically assigned a unique participant code number.</p>
+          <div className="space-y-3 text-sm">
+            <p><strong>Principal Investigator:</strong> Dr. Anita Vallacha</p>
+            <p><strong>Organization:</strong> Jinnah Postgraduate Medical Centre (JPMC), Karachi</p>
+            <p><strong>Location:</strong> Department of Oncology, JPMC, Karachi</p>
+            <p><strong>Phone:</strong> 0336-8025062</p>
+            <hr />
+            <p><strong>Other Investigator:</strong> Prof. Dr. Ghulam Haider</p>
+            <p><strong>Organization:</strong> Jinnah Postgraduate Medical Centre (JPMC), Karachi</p>
+            <p><strong>Location:</strong> Department of Oncology, JPMC, Karachi</p>
+            <p><strong>Phone:</strong> 0300-2307257</p>
           </div>
+        </section>
 
-          <section>
-            <h3 className="text-xl font-semibold text-slate-900 mb-3">AUTHORIZATION</h3>
-            <p className="leading-relaxed">I have read and understand this consent form, and I volunteer to participate in this research study. I voluntarily choose to participate, but I understand that my consent does not take away any legal rights in the case of negligence or other legal fault of anyone who is involved in this study.</p>
-          </section>
+        <div className="space-y-8 text-slate-700">
+          {sections.map((section, index) => (
+            <section key={index}>
+              <h3 className="text-lg font-bold text-slate-900 mb-3">
+                {section.title}
+              </h3>
+              <p className="whitespace-pre-line leading-7 text-sm sm:text-base">
+                {section.text}
+              </p>
+            </section>
+          ))}
         </div>
 
-        <hr className="border-slate-200 mb-8" />
+        <hr className="my-8" />
 
-        <form onSubmit={handleSubmit} className="space-y-8 bg-slate-50 p-6 sm:p-8 rounded-xl border border-slate-200">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div>
-              <label htmlFor="participantName" className="block text-sm font-semibold text-slate-700 mb-2">
-                Name of Participant <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                id="participantName"
-                required
-                value={participantName}
-                onChange={(e) => setParticipantName(e.target.value)}
-                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all shadow-xs bg-white"
-                placeholder="Enter your full name"
-              />
-            </div>
-            <div>
-              <label htmlFor="date" className="block text-sm font-semibold text-slate-700 mb-2">
-                Date <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="date"
-                id="date"
-                required
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all shadow-xs bg-white"
-              />
-            </div>
-          </div>
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-6 bg-slate-50 p-6 rounded-xl border"
+        >
+          <h3 className="text-xl font-bold text-slate-900">
+            Participant Authorization
+          </h3>
 
-          <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-xs">
-            <label className="block text-sm font-semibold text-slate-700 mb-4">
-              Signature of Participant <span className="text-red-500">*</span>
+          <p className="text-sm text-slate-600">
+            Please enter the required details below.
+          </p>
+
+          <div>
+            <label className="block text-sm font-semibold mb-2">
+              Name of Participant (Printed or Typed) *
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
-              <div className="space-y-4">
-                <input
-                  type="text"
-                  required
-                  value={signatureText}
-                  onChange={(e) => setSignatureText(e.target.value)}
-                  className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all shadow-xs"
-                  placeholder="Type your full name to sign"
-                />
-                
-                <div className="flex gap-4 items-center bg-slate-50 p-3 rounded-lg border border-slate-100">
-                  <span className="text-sm font-medium text-slate-600">Select Font:</span>
-                  <select
-                    value={signatureFont}
-                    onChange={(e) => setSignatureFont(e.target.value)}
-                    className="px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 flex-1 shadow-xs bg-white"
-                  >
-                    <option value="'Caveat', cursive">Caveat</option>
-                    <option value="'Dancing Script', cursive">Dancing Script</option>
-                    <option value="'Pacifico', cursive">Pacifico</option>
-                  </select>
-                </div>
-              </div>
-              
-              <div className="border-2 border-dashed border-slate-300 bg-slate-50 rounded-lg p-4 h-[124px] flex items-center justify-center overflow-hidden">
-                {signatureText ? (
-                  <span style={{ fontFamily: signatureFont, fontSize: '36px', color: '#1e293b' }}>
-                    {signatureText}
-                  </span>
-                ) : (
-                  <span className="text-slate-400 italic text-sm">Signature Preview will appear here</span>
-                )}
-              </div>
-            </div>
+            <input
+              type="text"
+              required
+              value={participantName}
+              onChange={e => setParticipantName(e.target.value)}
+              className="w-full px-4 py-3 border rounded-lg bg-white"
+              placeholder="Enter participant full name"
+            />
           </div>
 
-          <div className="pt-2">
-            <label className="flex items-start gap-4 p-4 bg-white rounded-lg border border-slate-200 shadow-xs cursor-pointer hover:bg-slate-50 transition-colors">
-              <input
-                type="checkbox"
-                required
-                checked={agreed}
-                onChange={(e) => setAgreed(e.target.checked)}
-                className="mt-0.5 w-5 h-5 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
-              />
-              <span className="text-sm text-slate-700 leading-relaxed font-medium">
-                By submitting or signing this form, I agree to the terms of the informed consent and confirm that my information is accurate.
-              </span>
+          <div>
+            <label className="block text-sm font-semibold mb-2">
+              Date *
             </label>
+            <input
+              type="date"
+              required
+              value={date}
+              onChange={e => setDate(e.target.value)}
+              className="w-full px-4 py-3 border rounded-lg bg-white"
+            />
           </div>
 
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full px-8 py-4 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-500/20 transition-all disabled:opacity-70 shadow-md flex items-center justify-center gap-2 text-lg"
-            >
-              {isSubmitting ? (
-                <>
-                  <svg className="animate-spin -ml-1 mr-2 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  Saving Consent...
-                </>
-              ) : (
-                'I Consent & Continue to Survey'
-              )}
-            </button>
+          <div>
+            <label className="block text-sm font-semibold mb-2">
+              Signature of Participant *
+            </label>
+            <input
+              type="text"
+              required
+              value={signatureText}
+              onChange={e => setSignatureText(e.target.value)}
+              className="w-full px-4 py-3 border rounded-lg bg-white"
+              placeholder="Participant signature / typed name"
+            />
           </div>
+
+          <div>
+            <label className="block text-sm font-semibold mb-2">
+              Date *
+            </label>
+            <input
+              type="date"
+              required
+              value={participantSignatureDate}
+              onChange={e => setParticipantSignatureDate(e.target.value)}
+              className="w-full px-4 py-3 border rounded-lg bg-white"
+            />
+          </div>
+
+          <hr />
+
+          <h4 className="font-bold text-slate-800">
+            Principal Investigator
+          </h4>
+
+          <div>
+            <label className="block text-sm font-semibold mb-2">
+              Signature of Principal Investigator *
+            </label>
+            <input
+              type="text"
+              required
+              value={piSignature}
+              onChange={e => setPiSignature(e.target.value)}
+              className="w-full px-4 py-3 border rounded-lg bg-white"
+              placeholder="Principal Investigator signature"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold mb-2">
+              Date *
+            </label>
+            <input
+              type="date"
+              required
+              value={piDate}
+              onChange={e => setPiDate(e.target.value)}
+              className="w-full px-4 py-3 border rounded-lg bg-white"
+            />
+          </div>
+
+          <hr />
+
+          <h4 className="font-bold text-slate-800">
+            Person Obtaining Consent
+          </h4>
+
+          <div>
+            <label className="block text-sm font-semibold mb-2">
+              Signature of Person Obtaining Consent *
+            </label>
+            <input
+              type="text"
+              required
+              value={consentObtainerSignature}
+              onChange={e => setConsentObtainerSignature(e.target.value)}
+              className="w-full px-4 py-3 border rounded-lg bg-white"
+              placeholder="Consent obtainer signature"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold mb-2">
+              Date *
+            </label>
+            <input
+              type="date"
+              required
+              value={consentObtainerDate}
+              onChange={e => setConsentObtainerDate(e.target.value)}
+              className="w-full px-4 py-3 border rounded-lg bg-white"
+            />
+          </div>
+
+          <p className="text-xs text-slate-500">
+            Typed names are not verified handwritten signatures.
+            Confirm the electronic signature process with the IRB.
+          </p>
+
+          <label className="flex items-start gap-3 p-4 bg-white border rounded-lg cursor-pointer">
+            <input
+              type="checkbox"
+              required
+              checked={agreed}
+              onChange={e => setAgreed(e.target.checked)}
+              className="mt-1 w-5 h-5"
+            />
+            <span className="text-sm leading-6">
+              I have read and understood this informed consent form.
+              I voluntarily agree to participate in this research study.
+            </span>
+          </label>
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full px-6 py-4 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:opacity-60"
+          >
+            {isSubmitting ? 'Submitting Consent...' : 'Submit Consent Form'}
+          </button>
         </form>
       </div>
     </div>

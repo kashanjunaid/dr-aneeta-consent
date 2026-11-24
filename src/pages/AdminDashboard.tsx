@@ -1,46 +1,68 @@
+
 import React, { useState, useEffect } from 'react';
-import { collection, query, orderBy, getDocs, doc, deleteDoc } from 'firebase/firestore';
+import {
+  collection,
+  query,
+  orderBy,
+  getDocs,
+  doc,
+  deleteDoc
+} from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { PDFDocument, rgb } from 'pdf-lib';
-import { STUDIES } from '../data/studies';
+import { jsPDF } from 'jspdf';
+import { studyTitle, sections } from './ConsentForm';
 
 interface ConsentRecord {
   id: string;
   studyId?: string;
   studyTitle?: string;
-  participantCode: string;
-  participantName: string;
-  date: string;
-  signature: string;
-  createdAt: any;
+  participantCode?: string;
+  participantName?: string;
+  date?: string;
+  signature?: string;
+  participantSignatureDate?: string;
+  piSignature?: string;
+  piDate?: string;
+  consentObtainerSignature?: string;
+  consentObtainerDate?: string;
+  agreed?: boolean;
+  createdAt?: any;
 }
 
 export function AdminDashboard() {
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return localStorage.getItem('adminAuth') === 'true';
-  });
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => localStorage.getItem('adminAuth') === 'true'
+  );
   const [password, setPassword] = useState('');
   const [consents, setConsents] = useState<ConsentRecord[]>([]);
-  const [selectedStudyTab, setSelectedStudyTab] = useState<'caregiver-burden' | 'health-literacy'>('caregiver-burden');
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isGenerating, setIsGenerating] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [selectedRecord, setSelectedRecord] = useState<ConsentRecord | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchConsents = async () => {
     setIsLoading(true);
+
     try {
-      const q = query(collection(db, 'consents'), orderBy('createdAt', 'desc'));
-      const querySnapshot = await getDocs(q);
-      const data: ConsentRecord[] = [];
-      querySnapshot.forEach((doc) => {
-        data.push({ id: doc.id, ...doc.data() } as ConsentRecord);
-      });
-      setConsents(data);
+      const q = query(
+        collection(db, 'consents'),
+        orderBy('createdAt', 'desc')
+      );
+
+      const snapshot = await getDocs(q);
+
+      const records: ConsentRecord[] = snapshot.docs
+        .map(item => ({
+          id: item.id,
+          ...item.data()
+        } as ConsentRecord))
+        .filter(record => record.studyId === 'p53');
+
+      setConsents(records);
     } catch (error) {
-      console.error("Error fetching consents: ", error);
-      alert('Error fetching records.');
+      console.error('Firebase records error:', error);
+      alert('Records load nahi ho sake. Firebase connection aur permissions check karein.');
     } finally {
       setIsLoading(false);
     }
@@ -54,206 +76,291 @@ export function AdminDashboard() {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === 'admin123') { // Simple placeholder password
+
+    if (password === 'ctumhrf') {
       setIsAuthenticated(true);
       localStorage.setItem('adminAuth', 'true');
+      setPassword('');
     } else {
       alert('Incorrect password');
     }
   };
 
-  const isCaregiverRecord = (record: ConsentRecord) => {
-    return !record.studyId || record.studyId === 'caregiver-burden';
-  };
-
-  const isHealthLiteracyRecord = (record: ConsentRecord) => {
-    return record.studyId === 'health-literacy';
-  };
-
-  const caregiverCount = consents.filter(isCaregiverRecord).length;
-  const healthLiteracyCount = consents.filter(isHealthLiteracyRecord).length;
-
-  const currentStudyConsents = consents.filter((record) => {
-    if (selectedStudyTab === 'caregiver-burden') {
-      return isCaregiverRecord(record);
-    } else {
-      return isHealthLiteracyRecord(record);
-    }
-  });
-
-  const filteredConsents = currentStudyConsents.filter(record => 
-    record.participantName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    record.participantCode?.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredConsents = consents.filter(record =>
+    (record.participantName || '')
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase()) ||
+    (record.participantCode || '')
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase())
   );
-
-  const generatePDF = async (record: ConsentRecord) => {
-    try {
-      setIsGenerating(record.id);
-      const isHealthLit = isHealthLiteracyRecord(record);
-      
-      const pdfPath = isHealthLit 
-        ? '/JPMC-ICF-Health-Literacy.pdf' 
-        : '/ICF-Caregivers.pdf';
-
-      const response = await fetch(pdfPath);
-      if (!response.ok) throw new Error(`Could not fetch template PDF from ${pdfPath}`);
-      const templateBuffer = await response.arrayBuffer();
-
-      const pdfDoc = await PDFDocument.load(templateBuffer);
-      const pages = pdfDoc.getPages();
-      
-      // Both templates have signature and authorization on Page 6 (index 5)
-      const page = pages[5];
-
-      if (isHealthLit) {
-        // --- Health Literacy Coordinates ---
-        // Participant name (starts after "Name of participant (Printed or Typed): " at x=72)
-        page.drawRectangle({
-          x: 280, y: 232, width: 230, height: 18,
-          color: rgb(1, 1, 1)
-        });
-        page.drawText(record.participantName || '', {
-          x: 283, y: 235, size: 11, color: rgb(0, 0, 0)
-        });
-
-        // Date line 1 (starts after "Date: " at x=72)
-        page.drawRectangle({
-          x: 104, y: 209, width: 140, height: 18,
-          color: rgb(1, 1, 1)
-        });
-        page.drawText(record.date || '', {
-          x: 108, y: 212, size: 11, color: rgb(0, 0, 0)
-        });
-
-        // Signature field (starts after "Signature of participant: " at x=72)
-        page.drawRectangle({
-          x: 202, y: 186, width: 220, height: 20,
-          color: rgb(1, 1, 1)
-        });
-
-        // Date line 2
-        page.drawRectangle({
-          x: 104, y: 163, width: 140, height: 18,
-          color: rgb(1, 1, 1)
-        });
-        page.drawText(record.date || '', {
-          x: 108, y: 166, size: 11, color: rgb(0, 0, 0)
-        });
-
-        // Embed signature PNG
-        if (record.signature) {
-          const signatureBuffer = await fetch(record.signature).then(res => res.arrayBuffer());
-          const pngImage = await pdfDoc.embedPng(signatureBuffer);
-          const dims = pngImage.scaleToFit(140, 32);
-          page.drawImage(pngImage, {
-            x: 205,
-            y: 204 - dims.height,
-            width: dims.width,
-            height: dims.height
-          });
-        }
-      } else {
-        // --- Caregiver Burden Coordinates ---
-        // Draw white rectangle over {{ParticipantName}} to hide the placeholder
-        page.drawRectangle({
-          x: 332, y: 232, width: 200, height: 16,
-          color: rgb(1, 1, 1)
-        });
-        page.drawText(record.participantName || '', {
-          x: 333, y: 234, size: 12, color: rgb(0, 0, 0)
-        });
-
-        // Draw white rectangle over {{Date}}
-        page.drawRectangle({
-          x: 332, y: 194, width: 100, height: 16,
-          color: rgb(1, 1, 1)
-        });
-        page.drawText(record.date || '', {
-          x: 333, y: 196, size: 12, color: rgb(0, 0, 0)
-        });
-
-        // Draw white rectangle over {{SignatureField}}
-        page.drawRectangle({
-          x: 332, y: 155, width: 150, height: 16,
-          color: rgb(1, 1, 1)
-        });
-        
-        // Embed the generated PNG signature
-        if (record.signature) {
-          const signatureBuffer = await fetch(record.signature).then(res => res.arrayBuffer());
-          const pngImage = await pdfDoc.embedPng(signatureBuffer);
-          const dims = pngImage.scaleToFit(140, 32);
-          page.drawImage(pngImage, {
-            x: 333,
-            y: 171 - dims.height,
-            width: dims.width,
-            height: dims.height
-          });
-        }
-      }
-
-      // Serialize and download
-      const pdfBytes = await pdfDoc.save();
-      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      
-      const cleanName = (record.participantName || 'Participant').replace(/\s+/g, '_');
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `Consent_${record.participantCode}_${cleanName}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      
-    } catch (error) {
-      console.error("Error generating PDF:", error);
-      alert('Error generating PDF. Please check the console.');
-    } finally {
-      setIsGenerating(null);
-    }
-  };
 
   const confirmDelete = async () => {
     if (!deleteConfirmId) return;
+
     setIsDeleting(true);
+
     try {
       await deleteDoc(doc(db, 'consents', deleteConfirmId));
-      setConsents(consents.filter(record => record.id !== deleteConfirmId));
+
+      setConsents(previous =>
+        previous.filter(record => record.id !== deleteConfirmId)
+      );
+
+      if (selectedRecord?.id === deleteConfirmId) {
+        setSelectedRecord(null);
+      }
+
       setDeleteConfirmId(null);
     } catch (error) {
-      console.error("Error deleting document: ", error);
-      alert('Failed to delete the record.');
+      console.error('Delete error:', error);
+      alert('Record delete nahi ho saka.');
     } finally {
       setIsDeleting(false);
     }
   };
 
+  const downloadCompletePDF = (record: ConsentRecord) => {
+    try {
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      const pageWidth = 210;
+      const pageHeight = 297;
+      const margin = 18;
+      const contentWidth = pageWidth - margin * 2;
+      const bottomLimit = pageHeight - 20;
+
+      let y = 18;
+
+      const addPageIfNeeded = (neededHeight: number) => {
+        if (y + neededHeight > bottomLimit) {
+          pdf.addPage();
+          y = 20;
+        }
+      };
+
+      const addHeading = (text: string, size = 12) => {
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(size);
+
+        const lines = pdf.splitTextToSize(text, contentWidth);
+        const height = lines.length * 6 + 3;
+
+        addPageIfNeeded(height);
+
+        pdf.text(lines, margin, y);
+        y += height;
+      };
+
+      const addParagraph = (text: string, size = 10) => {
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(size);
+
+        const lines = pdf.splitTextToSize(text, contentWidth);
+        const lineHeight = 5.2;
+
+        for (const line of lines) {
+          addPageIfNeeded(lineHeight);
+          pdf.text(line, margin, y);
+          y += lineHeight;
+        }
+
+        y += 3;
+      };
+
+      const addField = (label: string, value?: string | boolean) => {
+        pdf.setFontSize(10);
+        pdf.setFont('helvetica', 'bold');
+
+        const labelText = `${label}:`;
+        const labelWidth = pdf.getTextWidth(labelText);
+
+        pdf.text(labelText, margin, y);
+
+        pdf.setFont('helvetica', 'normal');
+
+        const actualValue =
+          value === true ? 'Yes' :
+          value === false ? 'No' :
+          value || 'Not provided';
+
+        const availableWidth = contentWidth - labelWidth - 3;
+        const lines = pdf.splitTextToSize(String(actualValue), availableWidth);
+
+        if (lines.length === 1) {
+          pdf.text(lines[0], margin + labelWidth + 3, y);
+          y += 7;
+        } else {
+          y += 5;
+          for (const line of lines) {
+            addPageIfNeeded(5);
+            pdf.text(line, margin + 3, y);
+            y += 5;
+          }
+          y += 2;
+        }
+      };
+
+      // JPMC heading
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(15);
+      pdf.text('Jinnah Postgraduate Medical Centre (JPMC)', pageWidth / 2, y, {
+        align: 'center'
+      });
+      y += 7;
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(10);
+      pdf.text('Rafiqui Shaheed Road, Karachi', pageWidth / 2, y, {
+        align: 'center'
+      });
+      y += 5;
+
+      pdf.text('jpmc.edu.pk', pageWidth / 2, y, {
+        align: 'center'
+      });
+      y += 9;
+
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(16);
+      pdf.text('INFORMED CONSENT FORM', pageWidth / 2, y, {
+        align: 'center'
+      });
+      y += 10;
+
+      addParagraph(studyTitle, 10);
+
+      // Project information
+      addHeading('PROJECT INFORMATION', 13);
+      addField('Principal Investigator', 'Dr. Anita Vallacha');
+      addField('Organization', 'Jinnah Postgraduate Medical Centre (JPMC), Karachi');
+      addField('Location', 'Department of Oncology, JPMC, Karachi');
+      addField('Phone', '0336-8025062');
+
+      y += 2;
+      addField('Other Investigator', 'Prof. Dr. Ghulam Haider');
+      addField('Organization', 'Jinnah Postgraduate Medical Centre (JPMC), Karachi');
+      addField('Location', 'Department of Oncology, JPMC, Karachi');
+      addField('Phone', '0300-2307257');
+
+      y += 5;
+
+      // All 12 original consent sections
+      sections.forEach(section => {
+        addHeading(section.title, 11);
+        addParagraph(section.text, 9.5);
+      });
+
+      // Participant authorization
+      addHeading('PARTICIPANT AUTHORIZATION', 13);
+
+      addParagraph(
+        'I have read and understand this consent form, and I volunteer to participate in this research study. I understand that I will receive a copy of this form. I voluntarily choose to participate, but I understand that my consent does not take away any legal rights in the case of negligence or other legal fault of anyone who is involved in this study.',
+        9.5
+      );
+
+      addParagraph('I agree to take part in this study.', 9.5);
+
+      addHeading('PARTICIPANT INFORMATION', 11);
+      addField('Participant ID', record.participantCode);
+      addField('Name of Participant', record.participantName);
+      addField('Date', record.date);
+      addField('Signature of Participant', record.signature);
+      addField('Participant Signature Date', record.participantSignatureDate);
+
+      y += 3;
+      addHeading('PRINCIPAL INVESTIGATOR', 11);
+      addField('Signature of Principal Investigator', record.piSignature);
+      addField('Date', record.piDate);
+
+      y += 3;
+      addHeading('PERSON OBTAINING CONSENT', 11);
+      addField('Signature of Person Obtaining Consent', record.consentObtainerSignature);
+      addField('Date', record.consentObtainerDate);
+
+      y += 3;
+      addField('Participant Agreement Confirmed', record.agreed);
+
+      // Page numbers on all pages
+      const totalPages = pdf.getNumberOfPages();
+
+      for (let page = 1; page <= totalPages; page++) {
+        pdf.setPage(page);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(8);
+
+        pdf.text(
+          `Participant ID: ${record.participantCode || 'N/A'}`,
+          margin,
+          pageHeight - 10
+        );
+
+        pdf.text(
+          `Page ${page} of ${totalPages}`,
+          pageWidth - margin,
+          pageHeight - 10,
+          { align: 'right' }
+        );
+      }
+
+      const safeName = (record.participantCode || 'Participant')
+        .replace(/[^a-zA-Z0-9-_]/g, '_');
+
+      pdf.save(`JPMC_p53_Consent_${safeName}.pdf`);
+
+    } catch (error) {
+      console.error('PDF download error:', error);
+      alert('PDF generate nahi ho saka. Please try again.');
+    }
+  };
+
+  const DetailRow = ({
+    label,
+    value
+  }: {
+    label: string;
+    value?: string | boolean;
+  }) => (
+    <div className="py-3 border-b border-slate-100">
+      <p className="text-xs font-semibold text-slate-500 mb-1">
+        {label}
+      </p>
+      <p className="text-sm text-slate-800 font-medium break-words">
+        {value === true ? 'Yes' : value === false ? 'No' : value || '—'}
+      </p>
+    </div>
+  );
+
   if (!isAuthenticated) {
     return (
-      <div className="max-w-md mx-auto mt-20 bg-white p-8 rounded-xl shadow-md border border-slate-100">
+      <div className="max-w-md mx-auto mt-20 bg-white p-8 rounded-xl shadow-md border border-slate-200">
         <div className="text-center mb-8">
-          <div className="bg-blue-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-          </div>
-          <h2 className="text-2xl font-bold text-slate-800">Admin Access</h2>
-          <p className="text-sm text-slate-500 mt-2">Enter your passcode to view consent records.</p>
+          <h2 className="text-2xl font-bold text-slate-800">
+            Admin Access
+          </h2>
+          <p className="text-sm text-slate-500 mt-2">
+            Enter your passcode to view consent records.
+          </p>
         </div>
-        
-        <form onSubmit={handleLogin} className="space-y-6">
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-2">Passcode</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-3 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-xs"
-              placeholder="Enter admin passcode"
-            />
-          </div>
-          <button type="submit" className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 focus:ring-4 focus:ring-blue-500/20 transition-all shadow-md">
+
+        <form onSubmit={handleLogin} className="space-y-5">
+          <input
+            type="password"
+            required
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            placeholder="Enter admin passcode"
+            className="w-full px-4 py-3 border border-slate-300 rounded-lg"
+          />
+
+          <button
+            type="submit"
+            className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700"
+          >
             Secure Login
           </button>
         </form>
@@ -261,203 +368,111 @@ export function AdminDashboard() {
     );
   }
 
-  const activeStudyConfig = STUDIES[selectedStudyTab];
-
   return (
     <div className="bg-white p-6 sm:p-8 rounded-xl shadow-md border border-slate-200 mt-4 max-w-6xl mx-auto">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-100 gap-4">
+
+      <div className="flex flex-col sm:flex-row justify-between gap-4 pb-6 border-b">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold mb-1">
-            JPMC Oncology Administration
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-800">Signed Consents</h2>
-          <p className="text-sm text-slate-500 mt-0.5">Manage and download participant consent records across studies.</p>
+          <p className="text-xs font-semibold text-blue-700 mb-2">
+            JPMC ONCOLOGY RESEARCH
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-800">
+            p53 Research Dashboard
+          </h2>
+          <p className="text-sm text-slate-500 mt-1">
+            Manage participant consent records.
+          </p>
         </div>
-        
-        <div className="flex items-center gap-3">
+
+        <div className="flex gap-2">
+          <button
+            onClick={fetchConsents}
+            className="px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-semibold"
+          >
+            Refresh
+          </button>
+
           <button
             onClick={() => {
               setIsAuthenticated(false);
               localStorage.removeItem('adminAuth');
             }}
-            className="text-sm font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-lg transition-colors whitespace-nowrap"
+            className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-semibold"
           >
             Log out
           </button>
         </div>
       </div>
 
-      {/* Study Selection Tabs */}
-      <div className="mt-6 mb-6">
-        <div className="flex flex-col sm:flex-row gap-2 border-b border-slate-200 pb-px">
-          {/* Tab 1: Cancer Caregiver Burden */}
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedStudyTab('caregiver-burden');
-              setSearchQuery('');
-            }}
-            className={`flex items-center gap-3 px-5 py-3.5 border-b-2 font-medium text-sm transition-all cursor-pointer text-left ${
-              selectedStudyTab === 'caregiver-burden'
-                ? 'border-blue-600 text-blue-700 bg-blue-50/50 rounded-t-lg'
-                : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-t-lg'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <span className={`w-2.5 h-2.5 rounded-full ${selectedStudyTab === 'caregiver-burden' ? 'bg-blue-600' : 'bg-slate-300'}`} />
-              <span className="font-semibold">{STUDIES['caregiver-burden'].title}</span>
-            </div>
-            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-              selectedStudyTab === 'caregiver-burden' 
-                ? 'bg-blue-100 text-blue-800' 
-                : 'bg-slate-100 text-slate-600'
-            }`}>
-              {caregiverCount}
-            </span>
-          </button>
-
-          {/* Tab 2: Health Literacy & Cancer Pathways */}
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedStudyTab('health-literacy');
-              setSearchQuery('');
-            }}
-            className={`flex items-center gap-3 px-5 py-3.5 border-b-2 font-medium text-sm transition-all cursor-pointer text-left ${
-              selectedStudyTab === 'health-literacy'
-                ? 'border-emerald-600 text-emerald-700 bg-emerald-50/50 rounded-t-lg'
-                : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-t-lg'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <span className={`w-2.5 h-2.5 rounded-full ${selectedStudyTab === 'health-literacy' ? 'bg-emerald-600' : 'bg-slate-300'}`} />
-              <span className="font-semibold">{STUDIES['health-literacy'].title}</span>
-            </div>
-            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-              selectedStudyTab === 'health-literacy' 
-                ? 'bg-emerald-100 text-emerald-800' 
-                : 'bg-slate-100 text-slate-600'
-            }`}>
-              {healthLiteracyCount}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* Active Study Banner & Search */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-200">
+      <div className="my-6 flex flex-col sm:flex-row justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className={`px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider ${
-              selectedStudyTab === 'caregiver-burden' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'
-            }`}>
-              {activeStudyConfig.badge}
-            </span>
-            <h3 className="font-bold text-slate-800 text-base">
-              {activeStudyConfig.title}
-            </h3>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Showing {filteredConsents.length} {filteredConsents.length === 1 ? 'record' : 'records'} for this study
+          <h3 className="font-bold text-slate-800">
+            Consent Records
+          </h3>
+          <p className="text-sm text-slate-500">
+            Total records: {consents.length}
           </p>
         </div>
 
-        <div className="relative w-full md:w-72">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input 
-            type="text" 
-            placeholder="Search by ID or Name..." 
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all shadow-xs bg-white"
-          />
-        </div>
+        <input
+          type="text"
+          placeholder="Search by participant name or ID..."
+          value={searchQuery}
+          onChange={e => setSearchQuery(e.target.value)}
+          className="w-full sm:w-80 px-4 py-2 border border-slate-300 rounded-lg text-sm"
+        />
       </div>
-      
-      {/* Records Table */}
-      <div className="overflow-x-auto rounded-lg border border-slate-200 shadow-xs">
-        <table className="w-full text-left border-collapse bg-white">
+
+      <div className="overflow-x-auto rounded-lg border border-slate-200">
+        <table className="w-full text-left bg-white">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200">
-              <th className="p-4 text-sm font-semibold text-slate-600">Patient ID</th>
-              <th className="p-4 text-sm font-semibold text-slate-600">Participant Name</th>
-              <th className="p-4 text-sm font-semibold text-slate-600">Date Signed</th>
-              <th className="p-4 text-sm font-semibold text-slate-600 text-right">Actions</th>
+            <tr className="bg-slate-50 border-b">
+              <th className="p-4 text-sm font-semibold">Participant ID</th>
+              <th className="p-4 text-sm font-semibold">Participant Name</th>
+              <th className="p-4 text-sm font-semibold">Date Signed</th>
+              <th className="p-4 text-sm font-semibold text-right">Actions</th>
             </tr>
           </thead>
+
           <tbody className="divide-y divide-slate-100">
             {isLoading ? (
               <tr>
-                <td className="p-8 text-sm text-slate-500" colSpan={4} align="center">
-                  <div className="flex items-center justify-center gap-2">
-                    <svg className="animate-spin h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Loading records...
-                  </div>
+                <td colSpan={4} className="p-8 text-center text-slate-500">
+                  Loading records...
                 </td>
               </tr>
             ) : filteredConsents.length === 0 ? (
               <tr>
-                <td className="p-8 text-sm text-slate-500" colSpan={4} align="center">
-                  {searchQuery 
-                    ? 'No records match your search in this study.' 
-                    : `No consent records found for ${activeStudyConfig.title}.`}
+                <td colSpan={4} className="p-8 text-center text-slate-500">
+                  No consent records found.
                 </td>
               </tr>
             ) : (
-              filteredConsents.map((record) => (
-                <tr key={record.id} className="hover:bg-slate-50/80 transition-colors">
-                  <td className="p-4 text-sm text-slate-900 font-semibold">
-                    <span className={`px-2 py-1 rounded-md text-xs font-bold ${
-                      selectedStudyTab === 'caregiver-burden' 
-                        ? 'bg-blue-100 text-blue-800' 
-                        : 'bg-emerald-100 text-emerald-800'
-                    }`}>
-                      {record.participantCode}
-                    </span>
+              filteredConsents.map(record => (
+                <tr key={record.id}>
+                  <td className="p-4 text-sm font-semibold">
+                    {record.participantCode || '—'}
                   </td>
-                  <td className="p-4 text-sm text-slate-700 font-medium">{record.participantName}</td>
-                  <td className="p-4 text-sm text-slate-500">{record.date}</td>
-                  <td className="p-4 text-sm text-right">
-                    <div className="flex items-center justify-end gap-3">
-                      <button
-                        onClick={() => generatePDF(record)}
-                        disabled={isGenerating === record.id}
-                        className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 font-medium transition-colors disabled:opacity-50"
-                      >
-                        {isGenerating === record.id ? (
-                          <>
-                            <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                            Generating...
-                          </>
-                        ) : (
-                          <>
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                            </svg>
-                            Download PDF
-                          </>
-                        )}
-                      </button>
-                      <button
-                        onClick={() => setDeleteConfirmId(record.id)}
-                        className="inline-flex items-center gap-1.5 text-red-500 hover:text-red-700 font-medium transition-colors"
-                        title="Delete record"
-                      >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                        Delete
-                      </button>
-                    </div>
+                  <td className="p-4 text-sm">
+                    {record.participantName || '—'}
+                  </td>
+                  <td className="p-4 text-sm">
+                    {record.date || '—'}
+                  </td>
+                  <td className="p-4 text-right whitespace-nowrap">
+                    <button
+                      onClick={() => setSelectedRecord(record)}
+                      className="text-blue-600 hover:text-blue-800 text-sm font-semibold mr-4"
+                    >
+                      View Details
+                    </button>
+
+                    <button
+                      onClick={() => setDeleteConfirmId(record.id)}
+                      className="text-red-600 hover:text-red-800 text-sm font-semibold"
+                    >
+                      Delete
+                    </button>
                   </td>
                 </tr>
               ))
@@ -466,43 +481,109 @@ export function AdminDashboard() {
         </table>
       </div>
 
-      {/* Delete Confirmation Modal */}
+      {selectedRecord && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/50">
+          <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8">
+
+            <div className="flex justify-between items-start border-b pb-4 mb-4">
+              <div>
+                <p className="text-xs font-semibold text-blue-700 mb-1">
+                  JPMC ONCOLOGY RESEARCH
+                </p>
+                <h3 className="text-xl font-bold text-slate-900">
+                  Participant Consent Details
+                </h3>
+                <p className="text-sm text-slate-500 mt-1">
+                  {selectedRecord.participantCode || 'No Participant ID'}
+                </p>
+              </div>
+
+              <button
+                onClick={() => setSelectedRecord(null)}
+                className="text-slate-500 hover:text-slate-900 text-2xl"
+                aria-label="Close details"
+              >
+                ×
+              </button>
+            </div>
+
+            <h4 className="font-bold text-slate-800 mt-5">
+              Participant Information
+            </h4>
+            <DetailRow label="Participant Name" value={selectedRecord.participantName} />
+            <DetailRow label="Participant Date" value={selectedRecord.date} />
+            <DetailRow label="Participant Signature" value={selectedRecord.signature} />
+            <DetailRow label="Participant Signature Date" value={selectedRecord.participantSignatureDate} />
+
+            <h4 className="font-bold text-slate-800 mt-6">
+              Principal Investigator
+            </h4>
+            <DetailRow label="PI Signature" value={selectedRecord.piSignature} />
+            <DetailRow label="PI Date" value={selectedRecord.piDate} />
+
+            <h4 className="font-bold text-slate-800 mt-6">
+              Person Obtaining Consent
+            </h4>
+            <DetailRow label="Consent Obtainer Signature" value={selectedRecord.consentObtainerSignature} />
+            <DetailRow label="Consent Obtainer Date" value={selectedRecord.consentObtainerDate} />
+
+            <h4 className="font-bold text-slate-800 mt-6">
+              Consent Confirmation
+            </h4>
+            <DetailRow label="Participant Agreed" value={selectedRecord.agreed} />
+
+            <div className="mt-6 flex flex-col sm:flex-row justify-between gap-3">
+              <button
+                onClick={() => downloadCompletePDF(selectedRecord)}
+                className="px-5 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700"
+              >
+                Download Complete PDF
+              </button>
+
+              <button
+                onClick={() => setSelectedRecord(null)}
+                className="px-5 py-3 bg-slate-100 text-slate-700 rounded-lg font-semibold"
+              >
+                Close
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
       {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 border border-slate-100">
-            <h3 className="text-xl font-bold text-slate-900 mb-2">Delete Record</h3>
-            <p className="text-slate-600 mb-6">
-              Are you sure you want to delete this consent record? This action cannot be undone.
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+            <h3 className="text-xl font-bold mb-3">
+              Delete Record?
+            </h3>
+
+            <p className="text-sm text-slate-600 mb-6">
+              Are you sure? This action cannot be undone.
             </p>
-            <div className="flex items-center justify-end gap-3">
+
+            <div className="flex justify-end gap-3">
               <button
                 onClick={() => setDeleteConfirmId(null)}
                 disabled={isDeleting}
-                className="px-4 py-2 text-slate-600 hover:bg-slate-100 font-medium rounded-lg transition-colors disabled:opacity-50"
+                className="px-4 py-2 bg-slate-100 rounded-lg"
               >
                 Cancel
               </button>
+
               <button
                 onClick={confirmDelete}
                 disabled={isDeleting}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
+                className="px-4 py-2 bg-red-600 text-white rounded-lg"
               >
-                {isDeleting ? (
-                  <>
-                    <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Deleting...
-                  </>
-                ) : (
-                  'Delete Record'
-                )}
+                {isDeleting ? 'Deleting...' : 'Delete Record'}
               </button>
             </div>
           </div>
         </div>
       )}
+
     </div>
   );
 }

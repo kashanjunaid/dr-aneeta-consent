@@ -1,3 +1,4 @@
+
 export interface StudyConfig {
   id: string;
   title: string;
@@ -21,54 +22,30 @@ export interface StudyConfig {
 }
 
 export const STUDIES: Record<string, StudyConfig> = {
-  'caregiver-burden': {
-    id: 'caregiver-burden',
-    title: 'Assessing Cancer Caregiver Burden',
-    shortTitle: 'Caregiver Burden',
-    subtitle: 'Assessing Cancer Caregiver burden in Karachi’s Public Healthcare System.',
-    targetGroup: 'Family Caregivers of Cancer Patients',
-    duration: '20–30 minutes interview',
-    badge: 'Study 1',
-    codePrefix: 'P',
-    pdfTemplate: '/ICF-Caregivers.pdf',
-    formLink: 'https://docs.google.com/forms/d/e/1FAIpQLSeeN09XyddfeBKge4DL7hfkc-a981UI2jmmzXtClfzVMm46nQ/viewform',
-    formPrefillParam: 'entry.451770697',
-    path: '/study/caregiver-burden',
+  'p53': {
+    id: 'p53',
+    title: 'Immunohistochemical Expression of p53 in Head and Neck Squamous Cell Carcinoma',
+    shortTitle: 'p53 Expression Study',
+    subtitle: 'A Comparative Analysis between Addicted and Non-Addicted Patients',
+    targetGroup: 'Head and Neck Squamous Cell Carcinoma Patients',
+    duration: '12 Months',
+    badge: 'Oncology Research',
+    codePrefix: 'P53',
+    pdfTemplate: 'p53',
+    formLink: '',
+    path: '/study/p53',
     principalInvestigator: 'Dr. Anita Vallacha',
     investigators: [
       {
         role: 'Principal Investigator',
         name: 'Dr. Anita Vallacha',
-        organization: 'Oncology Department, Jinnah Postgraduate Medical Centre (JPMC), Karachi',
-        phone: '0336-8025062'
-      }
-    ]
-  },
-  'health-literacy': {
-    id: 'health-literacy',
-    title: 'Health Literacy & Cancer Pathways',
-    shortTitle: 'Health Literacy',
-    subtitle: 'Health Literacy and Its Impact on Cancer Diagnosis and Treatment Pathways: A Cross-Sectional Study at Jinnah Postgraduate Medical Centre, Karachi',
-    targetGroup: 'Cancer Patients at JPMC Oncology Department',
-    duration: '30–45 minutes interview',
-    badge: 'Study 2',
-    codePrefix: 'HL',
-    pdfTemplate: '/JPMC-ICF-Health-Literacy.pdf',
-     formLink: 'https://docs.google.com/forms/d/e/1FAIpQLScHdhSDwC_6UdegCdAdzUEEsR5bxtkfl9jESP9qdX_Go9qLxA/viewform',
-    formPrefillParam: 'entry.733877168',
-    path: '/study/health-literacy',
-    principalInvestigator: 'Dr. Anita Vallacha',
-    investigators: [
-      {
-        role: 'Principal Investigator',
-        name: 'Dr. Anita Vallacha',
-        organization: 'Oncology Department, Jinnah Postgraduate Medical Centre (JPMC), Karachi',
+        organization: 'JPMC Oncology',
         phone: '0336-8025062'
       },
       {
         role: 'Co-Investigator',
         name: 'Prof. Dr. Ghulam Haider',
-        organization: 'Oncology Department, Jinnah Postgraduate Medical Centre (JPMC), Karachi',
+        organization: 'JPMC Oncology',
         phone: '0300-2307257'
       }
     ]
