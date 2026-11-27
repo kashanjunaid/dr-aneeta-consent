@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   collection,
   addDoc,
@@ -114,8 +114,23 @@ export function ConsentForm() {
   const [piDate, setPiDate] = useState('');
   const [consentObtainerSignature, setConsentObtainerSignature] = useState('');
   const [consentObtainerDate, setConsentObtainerDate] = useState('');
+  const [consentObtainerFont, setConsentObtainerFont] = useState('Caveat');
   const [agreed, setAgreed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Load signature fonts
+  useEffect(() => {
+    const link = document.createElement('link');
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Dancing+Script:wght@400;500;600;700&family=Pacifico&display=swap';
+    link.rel = 'stylesheet';
+
+    document.head.appendChild(link);
+
+    return () => {
+      document.head.removeChild(link);
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,6 +139,9 @@ export function ConsentForm() {
       alert('Please confirm that you agree to the consent form.');
       return;
     }
+
+    // Open new tab immediately to avoid popup blocking
+    const googleFormTab = window.open('about:blank', '_blank');
 
     try {
       setIsSubmitting(true);
@@ -150,22 +168,44 @@ export function ConsentForm() {
         piDate,
         consentObtainerSignature: consentObtainerSignature.trim(),
         consentObtainerDate,
+        consentObtainerFont,
         agreed: true,
         consentVersion: 'p53-consent-v1',
         createdAt: serverTimestamp()
       });
 
+      const googleFormUrl =
+        'https://docs.google.com/forms/d/e/1FAIpQLSf3UZm_J1SESxGGQzlpI15YwptoqX0G0aJBVWRZhKrib_cFqQ/viewform';
+
+      if (googleFormTab) {
+        googleFormTab.location.href = googleFormUrl;
+      }
+
+      // Reset all authorization fields
+      setParticipantName('');
+      setDate('');
+      setSignatureText('');
+      setParticipantSignatureDate('');
+      setPiSignature('');
+      setPiDate('');
+      setConsentObtainerSignature('');
+      setConsentObtainerDate('');
+      setConsentObtainerFont('Caveat');
+      setAgreed(false);
+
       alert(
         `Your consent form has been submitted successfully. Participant ID: ${participantCode}`
       );
 
-      // Open Google Form after successful Firebase save
-      window.location.href =
-        'https://docs.google.com/forms/d/e/1FAIpQLSf3UZm_J1SESxGGQzlpI15YwptoqX0G0aJBVWRZhKrib_cFqQ/viewform';
-
     } catch (error) {
       console.error('Error saving consent:', error);
+
+      if (googleFormTab) {
+        googleFormTab.close();
+      }
+
       alert('There was an error saving your consent form. Please try again.');
+
     } finally {
       setIsSubmitting(false);
     }
@@ -332,18 +372,59 @@ export function ConsentForm() {
             Person Obtaining Consent
           </h4>
 
-          <div>
-            <label className="block text-sm font-semibold mb-2">
-              Signature of Person Obtaining Consent *
-            </label>
-            <input
-              type="text"
-              required
-              value={consentObtainerSignature}
-              onChange={e => setConsentObtainerSignature(e.target.value)}
-              className="w-full px-4 py-3 border rounded-lg bg-white"
-              placeholder="Consent obtainer signature"
-            />
+          <div className="border rounded-lg bg-white p-5 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-semibold mb-2">
+                    Signature of Person Obtaining Consent *
+                  </label>
+
+                  <input
+                    type="text"
+                    required
+                    value={consentObtainerSignature}
+                    onChange={e =>
+                      setConsentObtainerSignature(e.target.value)
+                    }
+                    className="w-full px-4 py-3 border rounded-lg bg-white"
+                    placeholder="Enter signature"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 bg-slate-50 border rounded-lg p-3">
+                  <label className="text-sm font-medium">
+                    Select Font:
+                  </label>
+
+                  <select
+                    value={consentObtainerFont}
+                    onChange={e =>
+                      setConsentObtainerFont(e.target.value)
+                    }
+                    className="flex-1 min-w-32 px-3 py-2 border rounded-lg bg-white"
+                  >
+                    <option value="Caveat">Caveat</option>
+                    <option value="Dancing Script">Dancing Script</option>
+                    <option value="Pacifico">Pacifico</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="min-h-32 flex items-center justify-center border-2 border-dashed border-slate-300 rounded-lg bg-slate-50 p-4">
+                <span
+                  className="text-3xl text-slate-900 text-center break-words"
+                  style={{
+                    fontFamily: consentObtainerFont,
+                    fontWeight: 500
+                  }}
+                >
+                  {consentObtainerSignature || 'Signature Preview'}
+                </span>
+              </div>
+
+            </div>
           </div>
 
           <div>

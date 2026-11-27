@@ -25,6 +25,7 @@ interface ConsentRecord {
   piDate?: string;
   consentObtainerSignature?: string;
   consentObtainerDate?: string;
+  consentObtainerFont?: string;
   agreed?: boolean;
   createdAt?: any;
 }
@@ -120,7 +121,7 @@ export function AdminDashboard() {
     }
   };
 
-  const downloadCompletePDF = (record: ConsentRecord) => {
+  const downloadCompletePDF = async (record: ConsentRecord) => {
     try {
       const pdf = new jsPDF({
         orientation: 'portrait',
@@ -205,6 +206,52 @@ export function AdminDashboard() {
         }
       };
 
+      const addSignatureImage = async (
+        value: string | undefined,
+        fontFamily: string | undefined
+      ) => {
+        const signature = value || 'Not provided';
+        const allowedFonts = ['Caveat', 'Dancing Script', 'Pacifico'];
+        const selectedFont = allowedFonts.includes(fontFamily || '')
+          ? fontFamily!
+          : 'Caveat';
+
+        const fontLinkId = 'signature-google-fonts';
+        if (!document.getElementById(fontLinkId)) {
+          const link = document.createElement('link');
+          link.id = fontLinkId;
+          link.rel = 'stylesheet';
+          link.href =
+            'https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Dancing+Script:wght@400;500;600;700&family=Pacifico&display=swap';
+          document.head.appendChild(link);
+        }
+
+        await document.fonts.load(`48px "${selectedFont}"`);
+
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        if (!context) {
+          addField('Signature of Person Obtaining Consent', signature);
+          return;
+        }
+
+        context.font = `48px "${selectedFont}"`;
+        const metrics = context.measureText(signature);
+        canvas.width = Math.max(180, Math.ceil(metrics.width + 30));
+        canvas.height = 90;
+
+        context.font = `48px "${selectedFont}"`;
+        context.fillStyle = '#000000';
+        context.textBaseline = 'middle';
+        context.fillText(signature, 10, 45);
+
+        const imageData = canvas.toDataURL('image/png');
+        const imageWidth = Math.min(contentWidth, canvas.width * 0.22);
+        addPageIfNeeded(22);
+        pdf.addImage(imageData, 'PNG', margin, y - 5, imageWidth, 16);
+        y += 18;
+      };
+
       // JPMC heading
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(15);
@@ -279,7 +326,15 @@ export function AdminDashboard() {
 
       y += 3;
       addHeading('PERSON OBTAINING CONSENT', 11);
-      addField('Signature of Person Obtaining Consent', record.consentObtainerSignature);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(10);
+      pdf.text('Signature of Person Obtaining Consent:', margin, y);
+      y += 5;
+      await addSignatureImage(
+        record.consentObtainerSignature,
+        record.consentObtainerFont
+      );
+      addField('Selected Signature Font', record.consentObtainerFont || 'Caveat');
       addField('Date', record.consentObtainerDate);
 
       y += 3;
@@ -525,6 +580,7 @@ export function AdminDashboard() {
               Person Obtaining Consent
             </h4>
             <DetailRow label="Consent Obtainer Signature" value={selectedRecord.consentObtainerSignature} />
+            <DetailRow label="Consent Obtainer Font" value={selectedRecord.consentObtainerFont || 'Caveat'} />
             <DetailRow label="Consent Obtainer Date" value={selectedRecord.consentObtainerDate} />
 
             <h4 className="font-bold text-slate-800 mt-6">
