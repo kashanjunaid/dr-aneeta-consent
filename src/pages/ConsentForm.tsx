@@ -105,12 +105,74 @@ I agree to take part in this study.`
   }
 ];
 
+type SignatureFieldProps = {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  font: string;
+  onFontChange: (font: string) => void;
+  placeholder: string;
+};
+
+function SignatureField({
+  label,
+  value,
+  onChange,
+  font,
+  onFontChange,
+  placeholder
+}: SignatureFieldProps) {
+  return (
+    <div className="border rounded-lg bg-white p-5 space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold mb-2">
+              {label} *
+            </label>
+            <input
+              type="text"
+              required
+              value={value}
+              onChange={e => onChange(e.target.value)}
+              className="w-full px-4 py-3 border rounded-lg bg-white"
+              placeholder={placeholder}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-3 bg-slate-50 border rounded-lg p-3">
+            <label className="text-sm font-medium">Select Font:</label>
+            <select
+              value={font}
+              onChange={e => onFontChange(e.target.value)}
+              className="flex-1 min-w-32 px-3 py-2 border rounded-lg bg-white"
+            >
+              <option value="Caveat">Caveat</option>
+              <option value="Dancing Script">Dancing Script</option>
+              <option value="Pacifico">Pacifico</option>
+            </select>
+          </div>
+        </div>
+        <div className="min-h-32 flex items-center justify-center border-2 border-dashed border-slate-300 rounded-lg bg-slate-50 p-4">
+          <span
+            className="text-3xl text-slate-900 text-center break-words"
+            style={{ fontFamily: font, fontWeight: 500 }}
+          >
+            {value || 'Signature Preview'}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ConsentForm() {
   const [participantName, setParticipantName] = useState('');
   const [date, setDate] = useState('');
   const [signatureText, setSignatureText] = useState('');
+  const [participantSignatureFont, setParticipantSignatureFont] = useState('Caveat');
   const [participantSignatureDate, setParticipantSignatureDate] = useState('');
   const [piSignature, setPiSignature] = useState('');
+  const [piSignatureFont, setPiSignatureFont] = useState('Caveat');
   const [piDate, setPiDate] = useState('');
   const [consentObtainerSignature, setConsentObtainerSignature] = useState('');
   const [consentObtainerDate, setConsentObtainerDate] = useState('');
@@ -163,8 +225,10 @@ export function ConsentForm() {
         participantName: participantName.trim(),
         date,
         signature: signatureText.trim(),
+        participantSignatureFont,
         participantSignatureDate,
         piSignature: piSignature.trim(),
+        piSignatureFont,
         piDate,
         consentObtainerSignature: consentObtainerSignature.trim(),
         consentObtainerDate,
@@ -185,8 +249,10 @@ export function ConsentForm() {
       setParticipantName('');
       setDate('');
       setSignatureText('');
+      setParticipantSignatureFont('Caveat');
       setParticipantSignatureDate('');
       setPiSignature('');
+      setPiSignatureFont('Caveat');
       setPiDate('');
       setConsentObtainerSignature('');
       setConsentObtainerDate('');
@@ -306,19 +372,14 @@ export function ConsentForm() {
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-semibold mb-2">
-              Signature of Participant *
-            </label>
-            <input
-              type="text"
-              required
-              value={signatureText}
-              onChange={e => setSignatureText(e.target.value)}
-              className="w-full px-4 py-3 border rounded-lg bg-white"
-              placeholder="Participant signature / typed name"
-            />
-          </div>
+          <SignatureField
+            label="Signature of Participant"
+            value={signatureText}
+            onChange={setSignatureText}
+            font={participantSignatureFont}
+            onFontChange={setParticipantSignatureFont}
+            placeholder="Participant signature / typed name"
+          />
 
           <div>
             <label className="block text-sm font-semibold mb-2">
@@ -339,19 +400,14 @@ export function ConsentForm() {
             Principal Investigator
           </h4>
 
-          <div>
-            <label className="block text-sm font-semibold mb-2">
-              Signature of Principal Investigator *
-            </label>
-            <input
-              type="text"
-              required
-              value={piSignature}
-              onChange={e => setPiSignature(e.target.value)}
-              className="w-full px-4 py-3 border rounded-lg bg-white"
-              placeholder="Principal Investigator signature"
-            />
-          </div>
+          <SignatureField
+            label="Signature of Principal Investigator"
+            value={piSignature}
+            onChange={setPiSignature}
+            font={piSignatureFont}
+            onFontChange={setPiSignatureFont}
+            placeholder="Principal Investigator signature"
+          />
 
           <div>
             <label className="block text-sm font-semibold mb-2">
@@ -372,60 +428,14 @@ export function ConsentForm() {
             Person Obtaining Consent
           </h4>
 
-          <div className="border rounded-lg bg-white p-5 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-semibold mb-2">
-                    Signature of Person Obtaining Consent *
-                  </label>
-
-                  <input
-                    type="text"
-                    required
-                    value={consentObtainerSignature}
-                    onChange={e =>
-                      setConsentObtainerSignature(e.target.value)
-                    }
-                    className="w-full px-4 py-3 border rounded-lg bg-white"
-                    placeholder="Enter signature"
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 bg-slate-50 border rounded-lg p-3">
-                  <label className="text-sm font-medium">
-                    Select Font:
-                  </label>
-
-                  <select
-                    value={consentObtainerFont}
-                    onChange={e =>
-                      setConsentObtainerFont(e.target.value)
-                    }
-                    className="flex-1 min-w-32 px-3 py-2 border rounded-lg bg-white"
-                  >
-                    <option value="Caveat">Caveat</option>
-                    <option value="Dancing Script">Dancing Script</option>
-                    <option value="Pacifico">Pacifico</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="min-h-32 flex items-center justify-center border-2 border-dashed border-slate-300 rounded-lg bg-slate-50 p-4">
-                <span
-                  className="text-3xl text-slate-900 text-center break-words"
-                  style={{
-                    fontFamily: consentObtainerFont,
-                    fontWeight: 500
-                  }}
-                >
-                  {consentObtainerSignature || 'Signature Preview'}
-                </span>
-              </div>
-
-            </div>
-          </div>
+          <SignatureField
+            label="Signature of Person Obtaining Consent"
+            value={consentObtainerSignature}
+            onChange={setConsentObtainerSignature}
+            font={consentObtainerFont}
+            onFontChange={setConsentObtainerFont}
+            placeholder="Enter signature"
+          />
 
           <div>
             <label className="block text-sm font-semibold mb-2">
